@@ -1,0 +1,15 @@
+const router=require('express').Router();
+const {authenticateToken,authorizeRoles}=require('../middleware/authMiddleware');
+const c=require('../controllers/workforceController');
+router.use(authenticateToken,authorizeRoles('admin','finance_officer','field_officer'));
+router.get('/',c.overview);
+router.post('/people',authorizeRoles('admin'),c.createPerson);
+router.post('/people/:id/rates',authorizeRoles('admin'),c.updateRates);
+router.post('/orders/:id/members',authorizeRoles('field_officer'),c.addMember);
+router.post('/members/:id/attendance',authorizeRoles('field_officer'),c.submitAttendance);
+router.post('/attendance/:id/review',authorizeRoles('admin'),c.reviewAttendance);
+router.post('/allocations',authorizeRoles('admin'),c.allocate);
+router.post('/payroll',authorizeRoles('finance_officer'),c.createPayroll);
+router.post('/payroll/:id/review',authorizeRoles('admin'),c.reviewPayroll);
+router.post('/payroll/:id/pay',authorizeRoles('finance_officer'),c.payPayroll);
+module.exports=router;

@@ -1,0 +1,13 @@
+const router=require('express').Router();
+const {authenticateToken,authorizeRoles}=require('../middleware/authMiddleware');
+const upload=require('../middleware/upload');
+const c=require('../controllers/financeController');
+router.use(authenticateToken,authorizeRoles('admin','finance_officer','field_officer'));
+router.get('/',c.overview);
+router.post('/allocations',authorizeRoles('admin'),c.allocate);
+router.post('/orders/:id/expenses',authorizeRoles('field_officer'),upload.single('image'),c.submitExpense);
+router.post('/orders/:id/supplements',authorizeRoles('field_officer'),upload.single('image'),c.submitSupplement);
+router.post('/expenses/:id/review',authorizeRoles('finance_officer'),c.reviewExpense);
+router.post('/supplements/:id/review',authorizeRoles('finance_officer'),c.reviewSupplement);
+router.post('/expenses/:id/pay',authorizeRoles('finance_officer'),c.pay);
+module.exports=router;

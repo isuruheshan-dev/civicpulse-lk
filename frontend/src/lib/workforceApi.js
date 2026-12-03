@@ -1,0 +1,2 @@
+const origin=(import.meta.env.VITE_API_ORIGIN||'http://localhost:5000').replace(/\/$/,'');
+export async function workforceRequest(path='',body){const headers={Authorization:`Bearer ${localStorage.getItem('token')}`};if(body)headers['Content-Type']='application/json';const res=await fetch(`${origin}/api/workforce${path}`,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||'Workforce request failed');return data;}

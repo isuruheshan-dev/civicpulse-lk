@@ -1,28 +1,27 @@
 const express = require("express");
 const router = express.Router();
 const upload = require("../middleware/upload");
-
+const { authenticateToken, authorizeRoles } = require("../middleware/authMiddleware");
 const {
-    authenticateToken,
-    authorizeRoles
-} = require("../middleware/authMiddleware");
-
-const {
-  getAllIssues,
-  getIssueById,
-  createIssue,
-  updateIssue,
-  deleteIssue,
-  getIssueHistory
+  getAllIssues, getIssueById, createIssue, updateIssue, getIssueHistory,
 } = require("../controllers/issueController");
+const {
+  getVisibleIssues, requireVisibleForNonAdmin, hideIssue,
+} = require("../controllers/moderationController");
 
 router.use(authenticateToken);
 
-router.get("/", getAllIssues);
-router.get("/:id", getIssueById);
+router.get("/", (req, res) =>
+  req.user.role === "admin" ? getAllIssues(req, res) : getVisibleIssues(req, res)
+);
+router.get("/:id/history", requireVisibleForNonAdmin, getIssueHistory);
+router.get("/:id", requireVisibleForNonAdmin, getIssueById);
 router.post("/", authorizeRoles("citizen", "admin"), upload.single("image"), createIssue);
-router.put("/:id", authorizeRoles("field_officer", "admin"), updateIssue);
-router.delete("/:id", authorizeRoles("admin"), deleteIssue);
-router.get("/:id/history", getIssueHistory);
+// Field officers must use their assignment-scoped status endpoint.
+router.put("/:id", authorizeRoles("admin"), updateIssue);
+
+// Compatibility: DELETE now hides the issue instead of permanently deleting it.
+// The caller must send JSON { "reason": "10+ character explanation" }.
+router.delete("/:id", authorizeRoles("admin"), hideIssue);
 
 module.exports = router;

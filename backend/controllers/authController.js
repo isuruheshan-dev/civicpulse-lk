@@ -1,130 +1,85 @@
-const bcrypt = require("bcryptjs");
-const pool = require("../db");
-const jwt = require("jsonwebtoken");
+// Full replacement for the register/login controller used in the Ban Appeals update.
+// Preserves JWT shape, roles, ban checks, and citizen-only self-registration.
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const pool = require('../db');
+const { normalizeEmail, validEmail, validName, validPassword, createActionToken } = require('../services/authSecurity');
+const { sendVerificationEmail } = require('../services/mailService');
 
 const register = async (req, res) => {
-    const { full_name, email, password } = req.body;
+  const { full_name, email, password, confirm_password } = req.body || {};
+  const cleanEmail = normalizeEmail(email);
+  if (!validName(full_name)) return res.status(400).json({ message: 'Full name must be 2–100 characters' });
+  if (!validEmail(cleanEmail)) return res.status(400).json({ message: 'Enter a valid email address' });
+  if (!validPassword(password)) return res.status(400).json({ message: 'Password must be at least 12 characters and at most 72 UTF-8 bytes' });
+  if (password !== confirm_password) return res.status(400).json({ message: 'Passwords do not match' });
 
-    // Check required fields
-    if (!full_name || !email || !password) {
-        return res.status(400).json({
-            message: "Full name, email and password are required"
-        });
-    }
+  let client;
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO users (full_name, email, password_hash, role, email_verified_at)
+       VALUES ($1, $2, $3, 'citizen', NULL)
+       RETURNING id, email`,
+      [full_name.trim(), cleanEmail, passwordHash]
+    );
+    const raw = await createActionToken(client, result.rows[0].id, 'verify_email', 24 * 60);
+    await client.query('COMMIT');
+    client.release(); client = null;
 
     try {
-        // Check whether email already exists
-        const existingUser = await pool.query(
-            "SELECT id FROM users WHERE email = $1",
-            [email.toLowerCase().trim()]
-        );
-
-        if (existingUser.rows.length > 0) {
-            return res.status(409).json({
-                message: "Email already registered"
-            });
-        }
-
-        // Hash password
-        const passwordHash = await bcrypt.hash(password, 10);
-
-        // Create citizen account
-        const newUser = await pool.query(
-            `INSERT INTO users
-            (full_name, email, password_hash, role)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, full_name, email, role, created_at`,
-            [
-                full_name.trim(),
-                email.toLowerCase().trim(),
-                passwordHash,
-                "citizen"
-            ]
-        );
-
-        return res.status(201).json({
-            message: "User registered successfully",
-            user: newUser.rows[0]
-        });
-
-    } catch (error) {
-        console.error("Register error:", error);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
+      await sendVerificationEmail(cleanEmail, raw);
+    } catch (mailError) {
+      console.error('Verification delivery failed:', mailError.message);
+      return res.status(503).json({
+        code: 'VERIFICATION_DELIVERY_FAILED',
+        message: 'Account created, but email delivery failed. Use Resend verification after email service is configured.'
+      });
     }
+    return res.status(201).json({ message: 'Account created. Check your email to verify your address before logging in.' });
+  } catch (error) {
+    try { if (client) await client.query('ROLLBACK'); } catch (e) { console.error('Register rollback:', e); }
+    if (error.code === '23505') return res.status(409).json({ code: 'EMAIL_EXISTS', message: 'This email is already registered. Please log in or reset your password.' });
+    console.error('Registration error:', error);
+    return res.status(500).json({ message: 'Unable to register right now' });
+  } finally {
+    if (client) client.release();
+  }
 };
 
 const login = async (req, res) => {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-        return res.status(400).json({
-            message: "Email and password are required"
-        });
-    }
-
-    try {
-        // Find user by email
-        const result = await pool.query(
-            "SELECT * FROM users WHERE email = $1",
-            [email.toLowerCase().trim()]
-        );
-
-        if (result.rows.length === 0) {
-            return res.status(401).json({
-                message: "Invalid email or password"
-            });
-        }
-
-        const user = result.rows[0];
-
-        // Compare entered password with stored hash
-        const passwordMatches = await bcrypt.compare(
-            password,
-            user.password_hash
-        );
-
-        if (!passwordMatches) {
-            return res.status(401).json({
-                message: "Invalid email or password"
-            });
-        }
-
-        // Create JWT
-        const token = jwt.sign(
-            {
-                id: user.id,
-                role: user.role
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "1h"
-            }
-        );
-
-        return res.status(200).json({
-            message: "Login successful",
-            token,
-            user: {
-                id: user.id,
-                full_name: user.full_name,
-                email: user.email,
-                role: user.role
-            }
-        });
-
-    } catch (error) {
-        console.error("Login error:", error);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
-    }
+  const { email, password } = req.body || {};
+  const cleanEmail = normalizeEmail(email);
+  if (!validEmail(cleanEmail) || typeof password !== 'string' || password.length === 0 || Buffer.byteLength(password, 'utf8') > 256) {
+    return res.status(400).json({ message: 'Please enter a valid email and password' });
+  }
+  try {
+    const result = await pool.query(
+      `SELECT id, full_name, email, role, password_hash, is_banned,
+              email_verified_at, session_version
+       FROM users WHERE email = $1`, [cleanEmail]
+    );
+    const user = result.rows[0];
+    // Compare a dummy hash if no user, reducing a simple account-existence timing signal.
+    const dummyHash = '$2b$12$vV3GygAm6jLQLDZXUwsS3.Gn2JKtp1dpCM6bVkLYsw7uHP9EpsAvO';
+    const valid = await bcrypt.compare(password, user?.password_hash || dummyHash);
+    if (!user || !valid) return res.status(401).json({ message: 'Invalid email or password' });
+    if (user.is_banned) return res.status(403).json({ code: 'ACCOUNT_BANNED', message: 'This account is banned. You can submit an appeal for admin review.' });
+    if (!user.email_verified_at) return res.status(403).json({ code: 'EMAIL_NOT_VERIFIED', message: 'Please verify your email before logging in.' });
+    const token = jwt.sign(
+      { id: user.id, role: user.role, session_version: user.session_version },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h', algorithm: 'HS256' }
+    );
+    return res.status(200).json({
+      message: 'Login successful', token,
+      user: { id: user.id, full_name: user.full_name, email: user.email, role: user.role }
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    return res.status(500).json({ message: 'Unable to log in right now' });
+  }
 };
-
-module.exports = {
-    register,
-    login
-};
+module.exports = { register, login };

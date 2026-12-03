@@ -21,6 +21,7 @@ const getAdminStats = async (req, res) => {
         )::int AS "highPriorityIssues"
 
       FROM issues
+      WHERE moderation_status = 'visible'
     `);
 
     // Issues grouped by category
@@ -30,7 +31,7 @@ const getAdminStats = async (req, res) => {
         c.name AS category,
         COUNT(i.id)::int AS count
       FROM categories c
-      LEFT JOIN issues i ON i.category_id = c.id
+      LEFT JOIN issues i ON i.category_id = c.id AND i.moderation_status = 'visible'
       GROUP BY c.id, c.name
       ORDER BY count DESC, c.name
     `);
@@ -44,12 +45,40 @@ const getAdminStats = async (req, res) => {
         status,
         created_at
       FROM issues
+      WHERE moderation_status = 'visible'
       ORDER BY created_at DESC, id DESC
       LIMIT 5
     `);
 
+    // Current moderation counts, not the capped lists in the moderation UI.
+    const moderationResult = await pool.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM users WHERE role = 'citizen' AND is_banned) AS "bannedUsers",
+        (SELECT COUNT(*)::int FROM ban_appeals a JOIN users u ON u.id = a.user_id
+          WHERE a.status = 'pending' AND u.is_banned AND a.ban_version = u.ban_version) AS "pendingAppeals"
+    `);
+
+    // Current visible reports with the latest assignment and reporter name.
+    const queueResult = await pool.query(`
+      SELECT i.id, i.title, i.description, i.priority, i.status, i.created_at,
+             i.image_url, i.category_id, c.name AS category,
+             u.full_name AS reporter_name, a.officer_id, o.full_name AS officer_name, w.stage AS work_order_stage
+      FROM issues i
+      LEFT JOIN categories c ON c.id = i.category_id
+      LEFT JOIN users u ON u.id = i.user_id
+      LEFT JOIN LATERAL (
+        SELECT officer_id FROM assignments WHERE issue_id = i.id ORDER BY id DESC LIMIT 1
+      ) a ON TRUE
+      LEFT JOIN users o ON o.id = a.officer_id
+      LEFT JOIN work_orders w ON w.issue_id = i.id
+      WHERE i.moderation_status = 'visible'
+      ORDER BY i.created_at DESC, i.id DESC
+    `);
+
     res.json({
       ...statsResult.rows[0],
+      ...moderationResult.rows[0],
+      assignmentQueue: queueResult.rows,
       issuesByCategory: categoryResult.rows,
       recentIssues: recentResult.rows,
     });
@@ -69,7 +98,7 @@ const getOfficers = async (req, res) => {
     const result = await pool.query(`
       SELECT id, full_name, email
       FROM users
-      WHERE role = 'field_officer'
+      WHERE role = 'field_officer' AND NOT is_banned
       ORDER BY full_name
     `);
 
@@ -87,24 +116,25 @@ const getOfficers = async (req, res) => {
 // POST /api/admin/issues/:id/assign
 const assignIssue = async (req, res) => {
   const issueId = Number(req.params.id);
-  const officerId = Number(req.body.officer_id);
+  const officerId = Number(req.body?.officer_id);
   const adminId = req.user.id;
 
-  if (!Number.isInteger(issueId) || !Number.isInteger(officerId)) {
+  if (!Number.isSafeInteger(issueId) || issueId <= 0 || !Number.isSafeInteger(officerId) || officerId <= 0) {
     return res.status(400).json({
       message: "Valid issue ID and officer ID are required",
     });
   }
 
-  const client = await pool.connect();
+  let client;
 
   try {
+    client = await pool.connect();
     await client.query("BEGIN");
 
     // Check issue
     const issueResult = await client.query(
       `
-      SELECT id, title, status
+      SELECT id, title, status, moderation_status
       FROM issues
       WHERE id = $1
       FOR UPDATE
@@ -120,13 +150,24 @@ const assignIssue = async (req, res) => {
       });
     }
 
+    if (issueResult.rows[0].moderation_status !== 'visible' || !['submitted','assigned','in_progress'].includes(issueResult.rows[0].status)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ message: "Only visible, unresolved issues can be assigned" });
+    }
+
+    const activeOrder = await client.query("SELECT id FROM work_orders WHERE issue_id=$1 AND stage <> 'cancelled'", [issueId]);
+    if (activeOrder.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({message:"Cancel the active work order before reassignment (started work cannot be cancelled here)."});
+    }
+
     // Check that selected user is really a field officer
     const officerResult = await client.query(
       `
       SELECT id, full_name, email
       FROM users
       WHERE id = $1
-        AND role = 'field_officer'
+        AND role = 'field_officer' AND NOT is_banned
       `,
       [officerId]
     );
@@ -239,7 +280,7 @@ const assignIssue = async (req, res) => {
     });
 
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (client) { try { await client.query("ROLLBACK"); } catch (rollbackError) { console.error(rollbackError); } }
 
     console.error("Assign issue error:", error);
 
@@ -248,7 +289,7 @@ const assignIssue = async (req, res) => {
     });
 
   } finally {
-    client.release();
+    if (client) client.release();
   }
 };
 

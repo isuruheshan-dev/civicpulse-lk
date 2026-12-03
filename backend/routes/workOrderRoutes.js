@@ -1,0 +1,14 @@
+const router=require('express').Router();
+const {authenticateToken,authorizeRoles}=require('../middleware/authMiddleware');
+const upload=require('../middleware/upload');
+const c=require('../controllers/workOrderController');
+router.use(authenticateToken,authorizeRoles('admin','field_officer'));
+router.get('/',c.list);
+router.get('/:id',c.detail);
+router.post('/:id/inspection',authorizeRoles('field_officer'),upload.single('image'),c.submit);
+router.post('/:id/review',authorizeRoles('admin'),c.review);
+router.post('/:id/start',authorizeRoles('field_officer'),c.start);
+router.post('/:id/cancel',authorizeRoles('admin'),c.cancel);
+router.post('/:id/budget',authorizeRoles('field_officer'),upload.single('image'),c.submitBudget);
+router.post('/:id/budget/review',authorizeRoles('admin'),c.reviewBudget);
+module.exports=router;
