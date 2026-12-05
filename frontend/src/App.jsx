@@ -14,6 +14,7 @@ import AdminModeration from "./pages/AdminModeration";
 import WorkOrders from "./pages/WorkOrders";
 import FinanceDashboard from "./pages/FinanceDashboard";
 import Workforce from "./pages/Workforce";
+import Completions from "./pages/Completions";
 import BanAppeal from "./pages/BanAppeal";
 
 // New authentication pages
@@ -57,6 +58,7 @@ function App() {
         />
 
         {/* Protected pages */}
+        <Route path="/completions" element={<ProtectedRoute><Completions /></ProtectedRoute>} />
         <Route path="/workforce" element={<ProtectedRoute><Workforce /></ProtectedRoute>} />
         <Route path="/finance" element={<ProtectedRoute><FinanceDashboard /></ProtectedRoute>} />
         <Route path="/work-orders" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />

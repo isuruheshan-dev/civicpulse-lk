@@ -1,5 +1,5 @@
 import { API_ORIGIN, managementRequest } from './managementView.js';
-export const stageLabels = {pending_review:'Inspection under review',revision_requested:'Revision required',budget_required:'Funding approval required',approved:'Approved · ready to start',in_progress:'Work in progress',cancelled:'Cancelled',none:'Awaiting inspection'};
+export const stageLabels = {pending_review:'Inspection under review',revision_requested:'Revision required',budget_required:'Funding approval required',approved:'Approved · ready to start',in_progress:'Work in progress',awaiting_feedback:'Awaiting citizen feedback',awaiting_final_review:'Awaiting final review',closed:'Resolved & closed',cancelled:'Cancelled',none:'Awaiting inspection'};
 export const stageOf = row => row?.stage || 'none';
 export const stageLabel = row => stageLabels[stageOf(row)] || 'Unknown stage';
 export const canInspect = row => ['none','revision_requested','cancelled'].includes(stageOf(row));
