@@ -39,6 +39,7 @@ app.use("/api/work-orders", require("./routes/workOrderRoutes"));
 app.use("/api/finance", require("./routes/financeRoutes"));
 app.use("/api/workforce", require("./routes/workforceRoutes"));
 app.use("/api/completions", require("./routes/completionRoutes"));
+app.use("/api/performance", require("./routes/performanceRoutes"));
 
 // Admin moderation
 app.use(
