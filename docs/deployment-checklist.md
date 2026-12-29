@@ -27,7 +27,7 @@ Ensure the backend service retains access to the repository's `database/` files 
 
 ## Free-tier hosting for the portfolio demo
 
-Use the existing Neon PostgreSQL 18 database, a free Render web service in Singapore, and a Vercel Hobby Vite project (personal non-commercial use). Do not attach financial payment services or upload the local test database.
+Use the existing Neon PostgreSQL 18 database, a free Render web service in Singapore, and a Vercel Hobby Vite project (personal non-commercial use). Do not attach financial payment services or upload the local test database. The initial API service uses DEPLOYMENT_PENDING=true, so only the root and cached database readiness endpoint are available; all /api routes are blocked until the real frontend origin, verified mail sender, Cloudinary credentials and ingress handling are configured. Set DEPLOYMENT_PENDING=false and deploy only after these checks. Use a dedicated runtime database role scoped to read/write access to neondb/public; keep the owner for migrations.
 
 1. Create/import the Vercel project from the repository, root directory `frontend`, Vite preset, output directory `dist`. Use Node 24; set `VITE_API_ORIGIN` to the final Render HTTPS URL before public launch. The included `frontend/vercel.json` enables SPA deep links. Record the exact Vercel HTTPS origin for CORS and email links.
 2. Connect the repository to Render, choose Node, Free, Singapore, root `backend`, build `npm ci`, start `npm start`, health check `/health`. The optional `render.yaml` describes one service only; do not use it to create a duplicate. Node 24.24.0 is pinned for this deployment.

@@ -110,3 +110,27 @@ test('localhost still defaults to SMTP with the original TLS settings', async t 
   assert.match(messages[0].text, /verify-email/);
   assert.match(messages[1].text, /reset-password/);
 });
+
+test('health probes share a bounded database check and recover after failures', async () => {
+  const { createHealthCheck } = require('../backend/services/healthCheck');
+  let clock = 100, calls = 0, fail = false;
+  const pool = { async query(query) {
+    calls++;
+    assert.equal(query.text, 'SELECT 1');
+    assert.equal(query.query_timeout, 3500);
+    if (fail) throw new Error('private connection error');
+  }};
+  const check = createHealthCheck(pool, { now: () => clock });
+  assert.deepEqual(await Promise.all(Array.from({length: 50}, () => check())), Array(50).fill(true));
+  assert.equal(calls, 1);
+  assert.equal(await check(), true);
+  clock += 5001;
+  fail = true;
+  assert.equal(await check(), false);
+  assert.equal(await check(), false);
+  assert.equal(calls, 2);
+  clock += 5001;
+  fail = false;
+  assert.equal(await check(), true);
+  assert.equal(calls, 3);
+});
