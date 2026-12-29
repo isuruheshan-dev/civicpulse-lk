@@ -1,5 +1,7 @@
+import {signOut} from '../lib/session.js';
+import {apiFetch} from '../lib/session.js';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import BrandIcon from '../components/BrandIcon';
 import { STATUSES, coordinates, statusOf, categoryOf, summarize } from '../lib/citizenStats';
@@ -31,16 +33,21 @@ function FitMap({points}) {
 }
 function IssueMap({issues}) {
   const points=useMemo(()=>issues.flatMap(issue=>{const position=coordinates(issue);return position?[{issue,position}]:[];}),[issues]);
-  return <><div className="cd-map"><MapContainer center={sriLanka} zoom={7} scrollWheelZoom={false} style={{height:'100%',width:'100%'}}><TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/><FitMap points={points}/>{points.map(({issue,position})=><CircleMarker key={issue.id} center={position} radius={8} pathOptions={{color:'#fff',weight:2,fillColor:statusInfo(issue).color,fillOpacity:.95}}><Popup><strong>{issue.title}</strong><br/>{statusInfo(issue).label}<br/><Link to={`/issues/${issue.id}`}>View issue</Link></Popup></CircleMarker>)}</MapContainer></div><div className="cd-map-caption"><BrandIcon name="pin" size={16}/>{points.length} mapped {points.length===1?'report':'reports'}{points.length!==issues.length&&` · ${issues.length-points.length} without coordinates`}</div></>;
+  return <><div className="cd-map"><MapContainer center={sriLanka} zoom={7} scrollWheelZoom={false} style={{height:'100%',width:'100%'}}><TileLayer
+  url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png"
+  attribution="&copy; Stadia Maps &copy; OpenMapTiles &copy; OpenStreetMap contributors"
+  referrerPolicy="strict-origin"
+  crossOrigin="anonymous"
+  maxZoom={20}
+/><FitMap points={points}/>{points.map(({issue,position})=><CircleMarker key={issue.id} center={position} radius={8} pathOptions={{color:'#fff',weight:2,fillColor:statusInfo(issue).color,fillOpacity:.95}}><Popup><strong>{issue.title}</strong><br/>{statusInfo(issue).label}<br/><Link to={`/issues/${issue.id}`}>View issue</Link></Popup></CircleMarker>)}</MapContainer></div><div className="cd-map-caption"><BrandIcon name="pin" size={16}/>{points.length} mapped {points.length===1?'report':'reports'}{points.length!==issues.length&&` · ${issues.length-points.length} without coordinates`}</div></>;
 }
 export default function CitizenDashboard({user}) {
   const [issues,setIssues]=useState(null),[error,setError]=useState(''),[reload,setReload]=useState(0),[days,setDays]=useState(30),[scope,setScope]=useState('community');
-  const navigate=useNavigate();
-  useEffect(()=>{const controller=new AbortController();async function load(){setError('');setIssues(null);try{const response=await fetch(`${API_ORIGIN}/api/issues`,{headers:{Authorization:`Bearer ${localStorage.getItem('token')||''}`},signal:controller.signal});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Could not load reports.');const list=Array.isArray(data)?data:data.issues;if(!Array.isArray(list))throw new Error('Unexpected issue data from server.');if(!controller.signal.aborted)setIssues(list);}catch(e){if(!controller.signal.aborted)setError(e.message||'Could not connect to CivicPulse.');}}load();return()=>controller.abort();},[reload]);
+  useEffect(()=>{const controller=new AbortController();async function load(){setError('');setIssues(null);try{const response=await apiFetch(`${API_ORIGIN}/api/issues`,{headers:{Authorization:`Bearer ${localStorage.getItem('token')||''}`},signal:controller.signal});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Could not load reports.');const list=Array.isArray(data)?data:data.issues;if(!Array.isArray(list))throw new Error('Unexpected issue data from server.');if(!controller.signal.aborted)setIssues(list);}catch(e){if(!controller.signal.aborted)setError(e.message||'Could not connect to CivicPulse.');}}load();return()=>controller.abort();},[reload]);
   const s=useMemo(()=>summarize(issues||[],user?.id,days),[issues,user?.id,days]);
   const visibleMap=scope==='mine'?s.mine:issues||[];
   const name=user?.full_name||user?.name||'Citizen';
-  function logout(){localStorage.removeItem('token');localStorage.removeItem('user');navigate('/login');}
+  function logout(){void signOut();}
   const metrics=[['list','My reports',s.mine.length,'green'],['clock','Awaiting action',s.counts.submitted+s.counts.assigned,'gold'],['bolt','In progress',s.counts.in_progress,'blue'],['check','Resolved',s.counts.resolved,'green']];
   return <div className="cd-shell"><aside className="cd-sidebar"><div className="cd-sidebar-brand"><img src="/brand/civic-icon.png" alt=""/><div><strong>CivicPulse <em>LK</em></strong><small>CITIZEN PORTAL</small></div></div><nav aria-label="Citizen navigation"><Link className="cd-active" to="/dashboard"><BrandIcon name="home"/>Dashboard</Link><a href="#my-reports"><BrandIcon name="list"/>My Issues</a><Link to="/report-issue"><BrandIcon name="plus"/>Report Issue</Link><Link to="/issues"><BrandIcon name="layers"/>Community Issues</Link><Link to="/completions"><BrandIcon name="check"/>My repair feedback</Link><a href="#community-map"><BrandIcon name="map"/>Map</a><a href="#my-account"><BrandIcon name="users"/>My Account</a></nav><div className="cd-sidebar-scene"><div>A Smarter,<br/>Cleaner,<br/>Stronger<br/><em>Sri Lanka.</em></div></div><button className="cd-logout" onClick={logout}><BrandIcon name="logout" size={18}/> Sign out</button></aside><main className="cd-main"><header className="cd-hero"><div><span className="cd-welcome"><BrandIcon name="users" size={15}/> Welcome back, {name}</span><h1>Your Citizen Dashboard</h1><p>Report, track, and stay updated on local issues in your community.</p></div><button className="cd-refresh" onClick={()=>setReload(n=>n+1)} disabled={!issues&&!error}>Refresh data</button></header>
   {error?<div className="cd-message" role="alert"><strong>Unable to load dashboard data.</strong><p>{error}</p><button className="civic-btn civic-btn-outline" onClick={()=>setReload(n=>n+1)}>Try again</button> <Link to="/login">Back to login</Link></div>:!issues?<div className="cd-message" role="status">Loading your dashboard…</div>:<>

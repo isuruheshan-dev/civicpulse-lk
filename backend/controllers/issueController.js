@@ -146,7 +146,7 @@ const getIssueById = async (req, res) => {
     return res.status(400).json({ message: "Invalid issue ID" });
   }
   try {
-    const result = await pool.query("SELECT * FROM issues WHERE id = $1", [id]);
+    const result = await pool.query(req.user.role==="admin"?"SELECT * FROM issues WHERE id=$1":"SELECT id,user_id,category_id,title,description,priority,status,latitude,longitude,image_url,created_at,updated_at FROM issues WHERE id=$1 AND moderation_status='visible'", [id]);
     if (result.rows.length === 0) {
       return res.status(404).json({ message: "Issue not found" });
     }
@@ -258,7 +258,7 @@ const updateIssue = async (req, res) => {
     return res.status(400).json({ message: validation.error });
   }
 
-  const { status, image_url } = req.body || {};
+  const { status } = req.body || {};
   const cleanStatus = typeof status === "string" ? status.trim().toLowerCase() : "";
   if (!ALLOWED_STATUSES.includes(cleanStatus)) {
     return res.status(400).json({ message: "Invalid issue status" });
@@ -302,9 +302,7 @@ const updateIssue = async (req, res) => {
       return res.status(409).json({message: "The original report cannot be edited while an active work order exists"});
     }
     const fields = validation.value;
-    const nextImageUrl = image_url === undefined || image_url === null || image_url === ""
-      ? oldIssue.image_url
-      : image_url;
+    const nextImageUrl = oldIssue.image_url;
 
     if (nextImageUrl !== null && typeof nextImageUrl !== "string") {
       await client.query("ROLLBACK");
@@ -369,16 +367,16 @@ const getIssueHistory = async (req, res) => {
     return res.status(400).json({ message: "Invalid issue ID" });
   }
   try {
-    const issueCheck = await pool.query("SELECT id FROM issues WHERE id = $1", [id]);
+    const issueCheck = await pool.query(req.user.role==="admin"?"SELECT id FROM issues WHERE id=$1":"SELECT id FROM issues WHERE id=$1 AND moderation_status='visible'", [id]);
     if (issueCheck.rows.length === 0) {
       return res.status(404).json({ message: "Issue not found" });
     }
 
     const result = await pool.query(
-      `SELECT id, issue_id, status, changed_by, note, changed_at
-       FROM issue_status_history
-       WHERE issue_id = $1 ORDER BY changed_at ASC`,
-      [id]
+      `SELECT h.id,h.issue_id,h.status,h.changed_by,h.note,h.changed_at
+       FROM issue_status_history h JOIN issues i ON i.id=h.issue_id
+       WHERE h.issue_id=$1 AND ($2::boolean OR i.moderation_status='visible') ORDER BY h.changed_at ASC,h.id ASC`,
+      [id,req.user.role==="admin"]
     );
     return res.status(200).json(result.rows);
   } catch (error) {

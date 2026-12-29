@@ -74,6 +74,13 @@ const performIssueAction = (action) => async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(409).json({ message: `Issue is already ${nextStatus}` });
     }
+    if (action === "hide_issue") {
+      const active = await client.query("SELECT id FROM work_orders WHERE issue_id=$1 AND stage NOT IN ('closed','cancelled')", [id]);
+      if (active.rowCount || active.rows.length) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({message:"Cancel or complete the active work order before hiding this report."});
+      }
+    }
     const updated = await client.query(
       `UPDATE issues
        SET moderation_status = $1, moderation_reason = $2,
@@ -132,6 +139,7 @@ const performUserAction = (action) => async (req, res) => {
     const updated = await client.query(
       `UPDATE users
        SET is_banned = $1, ban_reason = $2,
+           session_version = session_version + 1,
            banned_at = CASE WHEN $1::boolean THEN NOW() ELSE NULL END,
            ban_version = CASE WHEN $1::boolean THEN ban_version + 1 ELSE ban_version END
        WHERE id = $3

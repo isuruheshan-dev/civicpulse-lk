@@ -104,3 +104,5 @@ The CivicPulse LK backend is built with Node.js and Express and connects to Post
 ## Project Status
 
 Currently under development.
+## Phase 13 — Security & final quality
+For upgrade and installation steps, see [PHASE13_INSTALL.md](PHASE13_INSTALL.md). The final engineering checks and limitations are documented in [docs/phase13-verification.md](docs/phase13-verification.md). All financial activity is simulated; this is a portfolio demonstration, not an official public-service platform.

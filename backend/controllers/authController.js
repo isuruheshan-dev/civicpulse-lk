@@ -82,4 +82,18 @@ const login = async (req, res) => {
     return res.status(500).json({ message: 'Unable to log in right now' });
   }
 };
-module.exports = { register, login };
+// Sign out all sessions for this account. An already revoked token cannot revoke a newer one.
+const logout = async (req,res) => {
+  try {
+    await pool.query('UPDATE users SET session_version=session_version+1 WHERE id=$1 AND session_version=$2',[req.user.id,req.user.session_version]);
+    return res.json({message:'Signed out of all sessions'});
+  } catch(e) { console.error('Sign-out failed:',e.code||e.name); return res.status(503).json({message:'Could not revoke sessions'}); }
+};
+const me = async(req,res)=>{
+  try {
+    const {rows}=await pool.query('SELECT id,full_name,email,role FROM users WHERE id=$1',[req.user.id]);
+    if(!rows[0])return res.status(401).json({message:'Account no longer exists'});
+    return res.json({user:rows[0]});
+  }catch(e){console.error('Session check failed:',e.code||e.name);return res.status(503).json({message:'Session check unavailable'});}
+};
+module.exports = { register, login, logout, me };

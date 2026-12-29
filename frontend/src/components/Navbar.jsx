@@ -1,10 +1,10 @@
+import {signOut} from '../lib/session.js';
 import { useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import BrandIcon from './BrandIcon';
 import '../styles/civic-brand.css';
 
 export default function Navbar() {
-  const navigate = useNavigate();
   const location = useLocation();
   const [openPath, setOpenPath] = useState(null);
   const open = openPath === location.pathname;
@@ -13,10 +13,8 @@ export default function Navbar() {
   try { user = JSON.parse(localStorage.getItem('user')); } catch { /* malformed local storage */ }
   const close = () => setOpenPath(null);
   function handleLogout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
     close();
-    navigate('/login');
+    void signOut();
   }
   return (
     <header className="civic-header">

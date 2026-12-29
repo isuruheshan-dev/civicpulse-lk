@@ -11,6 +11,7 @@ export default function VerifyEmail() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+// eslint-disable-next-line react-hooks/set-state-in-effect -- Reset state for an external request or a browser object URL before rendering stale data.
     if (!token) { setStatus({ loading: false, ok: false, message: 'Verification link is missing.' }); return; }
     authPost('verify-email', { token })
       .then(data => setStatus({ loading: false, ok: true, message: data.message }))

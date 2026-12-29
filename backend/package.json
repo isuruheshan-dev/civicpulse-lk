@@ -4,7 +4,13 @@
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test ../tests/phase*.test.cjs",
+    "db:init": "node scripts/migrate.js init",
+    "db:phase13": "node scripts/migrate.js phase13",
+    "evidence:check": "node scripts/migrateEvidence.js",
+    "evidence:migrate": "node scripts/migrateEvidence.js --apply",
+    "test:postgres": "node ../tests/phase13.postgres.cjs"
   },
   "keywords": [],
   "author": "",
@@ -17,9 +23,14 @@
     "dotenv": "^18.0.3",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.4.0",
     "nodemailer": "^10.6.1",
-    "pg": "^8.23.0"
+    "pg": "^8.23.0",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
   }
 }

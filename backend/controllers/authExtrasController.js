@@ -67,7 +67,7 @@ const resendVerification = async (req, res) => {
   } catch (err) {
     try { if (client) await client.query('ROLLBACK'); } catch (_) {}
     console.error('Resend verification failed:', err.message);
-    return res.status(503).json({ message: 'Email service unavailable. Please retry later.' });
+    return res.json({ message: genericEmailMessage });
   } finally { if (client) client.release(); }
 };
 

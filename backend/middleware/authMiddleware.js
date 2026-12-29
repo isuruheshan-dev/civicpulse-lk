@@ -24,7 +24,7 @@ const authenticateToken = async (req, res, next) => {
     if (Number(decoded.session_version ?? 0) !== Number(user.session_version)) {
       return res.status(401).json({ code: 'SESSION_REVOKED', message: 'Your session expired. Please log in again.' });
     }
-    req.user = { id: user.id, role: user.role };
+    req.user = { id: user.id, role: user.role, session_version: Number(user.session_version) };
     return next();
   } catch (error) {
     console.error('Authentication database error:', error);

@@ -1,5 +1,9 @@
 const multer = require("multer");
 const path = require("path");
+const {sanitizeImage}=require("../services/imageSecurity");
+const {limiter}=require("./rateLimits");
+const uploadRate=limiter("image-upload-ip",30);
+let activeUploads=0;
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const allowedExtensions = {
@@ -34,9 +38,16 @@ const upload = multer({
 const originalSingle = upload.single.bind(upload);
 upload.single = (fieldName) => {
   const singleMiddleware = originalSingle(fieldName);
-  return (req, res, next) => {
-    singleMiddleware(req, res, (error) => {
-      if (!error) return next();
+  return (req, res, next) => uploadRate(req,res,()=>{
+    if(activeUploads>=8)return res.status(503).json({message:"Photo service busy. Try again shortly."});
+    activeUploads++; let released=false; const release=()=>{if(!released){released=true;activeUploads--;}};
+    res.once("finish",release);res.once("close",release);
+    singleMiddleware(req, res, async (error) => {
+      if (!error) {
+        if (!req.file) return next();
+        try { await sanitizeImage(req.file); return next(); }
+        catch (e) { return res.status(e.status||400).json({message:"Invalid or oversized photo. Upload a readable JPG, PNG, or WebP image."}); }
+      }
 
       if (error instanceof multer.MulterError) {
         if (error.code === "LIMIT_FILE_SIZE") {
@@ -46,7 +57,7 @@ upload.single = (fieldName) => {
       }
       return res.status(400).json({ message: error.message || "Invalid photo upload" });
     });
-  };
+  });
 };
 
 module.exports = upload;

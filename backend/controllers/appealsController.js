@@ -1,5 +1,7 @@
 const pool = require('../db');
 const bcrypt = require('bcryptjs');
+const {validEmail}=require('../services/authSecurity');
+const dummyHash = '$2b$12$vV3GygAm6jLQLDZXUwsS3.Gn2JKtp1dpCM6bVkLYsw7uHP9EpsAvO';
 
 const getCredentials = (body = {}) => {
   const input = body && typeof body === 'object' ? body : {};
@@ -13,17 +15,18 @@ const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 async function verifyCredentials(body, res) {
   const { email, password } = getCredentials(body);
-  if (!email || !password || email.length > 254 || password.length > 128) {
+  if (!validEmail(email) || !password || Buffer.byteLength(password, "utf8") > 256) {
     res.status(400).json({ message: 'Email and password are required' });
     return null;
   }
   const result = await pool.query(
-    `SELECT id, role, is_banned, ban_reason, ban_version, password_hash
+    `SELECT id, role, is_banned, ban_reason, ban_version, session_version, password_hash
      FROM users WHERE email = $1`,
     [email]
   );
   const user = result.rows[0];
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+  const matches = await bcrypt.compare(password, user?.password_hash || dummyHash);
+  if (!user || !matches) {
     res.status(401).json({ message: 'Invalid email or password' });
     return null;
   }
@@ -49,12 +52,12 @@ const submitAppeal = async (req, res) => {
     await client.query('BEGIN');
     // Lock user so a ban, unban or appeal review cannot change the ban during submission.
     const state = await client.query(
-      `SELECT role, is_banned, ban_version, ban_reason
+      `SELECT role, is_banned, ban_version, ban_reason, session_version
        FROM users WHERE id = $1 FOR UPDATE`,
       [user.id]
     );
     const current = state.rows[0];
-    if (!current?.is_banned || current.role !== 'citizen') {
+    if (!current?.is_banned || current.role !== 'citizen' || current.session_version !== user.session_version) {
       await client.query('ROLLBACK');
       return res.status(409).json({ message: 'This account is no longer banned' });
     }
@@ -222,7 +225,12 @@ const reviewAppeal = async (req, res) => {
     const nextStatus = decision === 'approve' ? 'approved' : 'rejected';
     if (decision === 'approve') {
       await client.query(
-        'UPDATE users SET is_banned = FALSE, ban_reason = NULL, banned_at = NULL WHERE id = $1',
+        `UPDATE users
+ SET is_banned = FALSE,
+     ban_reason = NULL,
+     banned_at = NULL,
+     session_version = session_version + 1
+ WHERE id = $1`,
         [userId]
       );
       await client.query(

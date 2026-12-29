@@ -1,3 +1,4 @@
+import {apiFetch} from '../lib/session.js';
 import { useEffect, useRef, useState } from "react";
 import {
   MapContainer,
@@ -132,6 +133,7 @@ function ReportIssue() {
   // Revoke temporary preview URLs when the photo changes or the page unmounts.
   useEffect(() => {
     if (!image) {
+// eslint-disable-next-line react-hooks/set-state-in-effect -- Reset state for an external request or a browser object URL before rendering stale data.
       setImagePreview(null);
       return;
     }
@@ -218,7 +220,7 @@ function ReportIssue() {
       uploadData.append("longitude", formData.longitude);
       uploadData.append("image", image);
 
-      const response = await fetch(`${API_ORIGIN}/api/issues`, {
+      const response = await apiFetch(`${API_ORIGIN}/api/issues`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: uploadData,
@@ -251,7 +253,13 @@ function ReportIssue() {
       <label htmlFor="report-description">Description <i>*</i></label><textarea id="report-description" name="description" value={formData.description} onChange={handleChange} placeholder="Describe the problem, when it started and how it affects the community…" rows={5} minLength={30} maxLength={1500} required/><small className="ix-count">{formData.description.length}/1500 · minimum 30 characters and 5 words</small>
       <div className="ix-two"><div><label htmlFor="report-category">Category <i>*</i></label><select id="report-category" name="category_id" value={formData.category_id} onChange={handleChange} required><option value="">Select category</option>{CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></div><div><label htmlFor="report-priority">Priority <i>*</i></label><select id="report-priority" name="priority" value={formData.priority} onChange={handleChange}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div></div></section>
       <section className="ix-panel ix-form-section"><div className="ix-step-head"><span>02</span><div><h2>Pin the location</h2><p>Click the map or use your current location.</p></div><button className="ix-secondary" type="button" onClick={handleUseMyLocation}><BrandIcon name="pin" size={16}/> Use my location</button></div>
-      <div className="ix-map ix-picker"><MapContainer center={[7.8731,80.7718]} zoom={8} scrollWheelZoom={false} style={{height:'100%',width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"/><LocationPicker latitude={latitude} longitude={longitude} hasLocation={hasLocation} setLocation={setLocation}/><RecenterMap latitude={latitude} longitude={longitude} hasLocation={hasLocation}/></MapContainer></div><div className="ix-two"><div><label htmlFor="report-latitude">Latitude</label><input id="report-latitude" value={formData.latitude} placeholder="Select from map" readOnly/></div><div><label htmlFor="report-longitude">Longitude</label><input id="report-longitude" value={formData.longitude} placeholder="Select from map" readOnly/></div></div><small className="ix-location-state">{hasLocation?'Location selected ✓':'A map location is required.'}</small></section>
+      <div className="ix-map ix-picker"><MapContainer center={[7.8731,80.7718]} zoom={8} scrollWheelZoom={false} style={{height:'100%',width:'100%'}}><TileLayer
+  url="https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png"
+  attribution="&copy; Stadia Maps &copy; OpenMapTiles &copy; OpenStreetMap contributors"
+  referrerPolicy="strict-origin"
+  crossOrigin="anonymous"
+  maxZoom={20}
+/><LocationPicker latitude={latitude} longitude={longitude} hasLocation={hasLocation} setLocation={setLocation}/><RecenterMap latitude={latitude} longitude={longitude} hasLocation={hasLocation}/></MapContainer></div><div className="ix-two"><div><label htmlFor="report-latitude">Latitude</label><input id="report-latitude" value={formData.latitude} placeholder="Select from map" readOnly/></div><div><label htmlFor="report-longitude">Longitude</label><input id="report-longitude" value={formData.longitude} placeholder="Select from map" readOnly/></div></div><small className="ix-location-state">{hasLocation?'Location selected ✓':'A map location is required.'}</small></section>
       <section className="ix-panel ix-form-section"><div className="ix-step-head"><span>03</span><div><h2>Photo evidence</h2><p>Upload a clear, genuine photo of the issue.</p></div></div><label className="ix-upload" htmlFor="report-photo"><BrandIcon name="report" size={36}/><strong>{image?'Choose a different photo':'Choose an issue photo'}</strong><span>JPG, PNG or WebP · maximum 5 MB · required</span><input id="report-photo" ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleImageChange} required/></label>{imagePreview&&<div className="ix-upload-preview"><img src={imagePreview} alt="Selected issue preview"/><div><span>{image?.name}</span><button type="button" className="ix-secondary" onClick={()=>{setImage(null);if(fileInputRef.current)fileInputRef.current.value='';setSuccessMessage('');setErrorMessage('');}}>Remove photo</button></div></div>}</section></fieldset>
       <div className="ix-submit"><Link to="/dashboard" className="ix-secondary">Back to dashboard</Link><button type="submit" className="ix-primary" disabled={submitting}>{submitting?'Submitting…':'Submit report'} <BrandIcon name="arrow" size={19}/></button></div></form>
       <aside className="ix-report-aside"><section className="ix-panel ix-readiness"><span className="ix-kicker">YOUR REPORT</span><h2>Ready to submit?</h2><p>Complete all three sections to send your report.</p><div className="ix-progress" aria-label={`${readiness.filter(x=>x[2]).length} of 3 sections filled`}><i style={{width:`${readiness.filter(x=>x[2]).length/3*100}%`}}/></div>{readiness.map(([icon,label,ready])=><div className="ix-ready-row" key={label}><span><BrandIcon name={icon}/></span><b>{label}</b><small className={ready?'ready':''}>{ready?'Filled':'Required'}</small></div>)}<small>All fields are validated again on submission.</small></section><section className="ix-advice"><BrandIcon name="shield" size={31}/><h2>Report responsibly.</h2><p>Accurate information helps the right people respond.</p><ul><li>Describe the real issue clearly.</li><li>Choose the exact affected location.</li><li>Use a genuine photo, not an unrelated or fabricated image.</li><li>Avoid including private personal information.</li></ul><span>Reports may be reviewed by administrators.</span></section></aside></div>

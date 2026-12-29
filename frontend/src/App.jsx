@@ -1,35 +1,39 @@
+import {lazy,Suspense} from 'react';
+import {RouteMessage} from './components/RouteMessage';
+import AppErrorBoundary from './components/AppErrorBoundary';
 
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Navbar from "./components/Navbar";
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Dashboard from "./pages/Dashboard";
-import Issues from "./pages/Issues";
-import IssueDetails from "./pages/IssueDetails";
-import ReportIssue from "./pages/ReportIssue";
-import AdminModeration from "./pages/AdminModeration";
-import WorkOrders from "./pages/WorkOrders";
-import FinanceDashboard from "./pages/FinanceDashboard";
-import Workforce from "./pages/Workforce";
-import Completions from "./pages/Completions";
-import Performance from "./pages/Performance";
-import BanAppeal from "./pages/BanAppeal";
+const Home=lazy(()=>import("./pages/Home"));
+const Login=lazy(()=>import("./pages/Login"));
+const Register=lazy(()=>import("./pages/Register"));
+const Dashboard=lazy(()=>import("./pages/Dashboard"));
+const Issues=lazy(()=>import("./pages/Issues"));
+const IssueDetails=lazy(()=>import("./pages/IssueDetails"));
+const ReportIssue=lazy(()=>import("./pages/ReportIssue"));
+const AdminModeration=lazy(()=>import("./pages/AdminModeration"));
+const WorkOrders=lazy(()=>import("./pages/WorkOrders"));
+const FinanceDashboard=lazy(()=>import("./pages/FinanceDashboard"));
+const Workforce=lazy(()=>import("./pages/Workforce"));
+const Completions=lazy(()=>import("./pages/Completions"));
+const Performance=lazy(()=>import("./pages/Performance"));
+const BanAppeal=lazy(()=>import("./pages/BanAppeal"));
 
 // New authentication pages
-import VerifyEmail from "./pages/VerifyEmail";
-import ResendVerification from "./pages/ResendVerification";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
+const VerifyEmail=lazy(()=>import("./pages/VerifyEmail"));
+const ResendVerification=lazy(()=>import("./pages/ResendVerification"));
+const ForgotPassword=lazy(()=>import("./pages/ForgotPassword"));
+const ResetPassword=lazy(()=>import("./pages/ResetPassword"));
 
 function App() {
+  const location=useLocation();
   return (
     <>
       <Navbar />
 
-      <Routes>
+      <AppErrorBoundary key={location.pathname}><Suspense fallback={<RouteMessage title="Loading workspace…" detail="Please wait." loading/>}><Routes>
         {/* Public pages */}
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -59,11 +63,11 @@ function App() {
         />
 
         {/* Protected pages */}
-        <Route path="/performance" element={<ProtectedRoute><Performance /></ProtectedRoute>} />
-        <Route path="/completions" element={<ProtectedRoute><Completions /></ProtectedRoute>} />
-        <Route path="/workforce" element={<ProtectedRoute><Workforce /></ProtectedRoute>} />
-        <Route path="/finance" element={<ProtectedRoute><FinanceDashboard /></ProtectedRoute>} />
-        <Route path="/work-orders" element={<ProtectedRoute><WorkOrders /></ProtectedRoute>} />
+        <Route path="/performance" element={<ProtectedRoute roles={['admin', 'field_officer', 'finance_officer']}><Performance /></ProtectedRoute>} />
+        <Route path="/completions" element={<ProtectedRoute roles={['admin', 'field_officer', 'citizen']}><Completions /></ProtectedRoute>} />
+        <Route path="/workforce" element={<ProtectedRoute roles={['admin', 'field_officer', 'finance_officer']}><Workforce /></ProtectedRoute>} />
+        <Route path="/finance" element={<ProtectedRoute roles={['admin', 'field_officer', 'finance_officer']}><FinanceDashboard /></ProtectedRoute>} />
+        <Route path="/work-orders" element={<ProtectedRoute roles={['admin', 'field_officer']}><WorkOrders /></ProtectedRoute>} />
         <Route
           path="/dashboard"
           element={
@@ -94,7 +98,7 @@ function App() {
         <Route
           path="/report-issue"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['admin', 'citizen']}>
               <ReportIssue />
             </ProtectedRoute>
           }
@@ -103,12 +107,12 @@ function App() {
         <Route
           path="/admin/moderation"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={['admin']}>
               <AdminModeration />
             </ProtectedRoute>
           }
         />
-      </Routes>
+      <Route path="*" element={<RouteMessage title="Page not found" detail="This address does not match a CivicPulse page."/>}/></Routes></Suspense></AppErrorBoundary>
     </>
   );
 }

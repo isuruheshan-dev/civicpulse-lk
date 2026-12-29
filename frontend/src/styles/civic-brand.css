@@ -17,3 +17,9 @@
 /* Keep decorative scenery behind the preview, away from small-screen text. */
 @media(max-width:900px){.civic-hero-curve{top:53%;height:62%}.civic-skyline{top:58%;height:38%}.civic-trust{position:relative;color:#234737}}
 @media(max-width:480px){.civic-home-footer{min-height:152px;padding-bottom:75px}.civic-landscape{mask-image:linear-gradient(to bottom,transparent 20%,#000 63%)}}
+
+.cp-route-message{max-width:720px;margin:clamp(36px,9vh,110px) auto;padding:32px 20px;text-align:center;color:#193d30}
+.cp-route-message h1{font-size:clamp(24px,4vw,42px);margin:0 0 16px}
+.cp-route-message p{margin:0 0 24px;line-height:1.6}
+:where(button,a,input,textarea,select):focus-visible{outline:3px solid #b88b35;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

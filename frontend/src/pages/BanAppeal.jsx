@@ -1,9 +1,10 @@
+import {apiFetch} from '../lib/session.js';
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./BanAppeal.css";
 import AuthLayout from "../components/AuthLayout";
 
-const API = "http://localhost:5000/api/appeals";
+const API = (import.meta.env.VITE_API_ORIGIN || "http://localhost:5000").replace(/\/$/,"")+"/api/appeals";
 
 export default function BanAppeal() {
   const [email, setEmail] = useState("");
@@ -15,7 +16,7 @@ export default function BanAppeal() {
   const [statusResult, setStatusResult] = useState(null);
 
   const request = async (path, data) => {
-    const response = await fetch(`${API}${path}`, {
+    const response = await apiFetch(`${API}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),

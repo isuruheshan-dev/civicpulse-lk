@@ -9,11 +9,12 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
+  const [sessionNotice]=useState(()=>sessionStorage.getItem('civicpulse-session-notice')||'');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function submit(event) {
-    event.preventDefault(); setError(''); setCode(''); setLoading(true);
+    event.preventDefault(); sessionStorage.removeItem('civicpulse-session-notice'); setError(''); setCode(''); setLoading(true);
     try {
       const data = await authPost('login', { email, password });
       localStorage.setItem('token', data.token);
@@ -28,6 +29,7 @@ export default function Login() {
     <AuthLayout mode="login">
       <h1>Welcome Back</h1><p className="cp-auth-sub">Log in to CivicPulse LK</p>
       <AuthTabs mode="login" />
+      {sessionNotice&&!error&&<div className="cp-auth-alert" role="status">{sessionNotice}</div>}
       {error && <div className="cp-auth-alert cp-auth-error" role="alert">{error}
         {code === 'ACCOUNT_BANNED' && <p><Link to="/appeal">Submit a ban appeal</Link></p>}
         {code === 'EMAIL_NOT_VERIFIED' && <p><Link to="/resend-verification">Resend verification email</Link></p>}

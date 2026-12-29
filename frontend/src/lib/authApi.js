@@ -1,15 +1,16 @@
+import {apiFetch} from './session.js';
 const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || 'http://localhost:5000').replace(/\/$/, '');
 
 export async function authPost(path, body) {
   let response;
   try {
-    response = await fetch(`${API_ORIGIN}/api/auth/${path}`, {
+    response = await apiFetch(`${API_ORIGIN}/api/auth/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-  } catch (_err) {
-    throw new Error('Cannot reach the CivicPulse server. Check that your backend is running.');
+  } catch (err) {
+    throw new Error('Cannot reach the CivicPulse server. Check that your backend is running.',{cause:err});
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

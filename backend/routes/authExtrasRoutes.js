@@ -1,14 +1,8 @@
-const router = require('express').Router();
-const { rateLimit } = require('express-rate-limit');
-const controller = require('../controllers/authExtrasController');
-
-// Rate limiting per client IP; also apply proxy-aware configuration after deployment.
-const limiter = (max) => rateLimit({ windowMs: 15 * 60 * 1000, limit: max,
-  standardHeaders: 'draft-7', legacyHeaders: false,
-  message: { message: 'Too many requests. Try again later.' } });
-
-router.post('/verify-email', limiter(15), controller.verifyEmail);
-router.post('/resend-verification', limiter(5), controller.resendVerification);
-router.post('/forgot-password', limiter(5), controller.forgotPassword);
-router.post('/reset-password', limiter(10), controller.resetPassword);
-module.exports = router;
+const router=require('express').Router();
+const {limiter,accountLimiter}=require('../middleware/rateLimits');
+const c=require('../controllers/authExtrasController');
+router.post('/verify-email',limiter('verify-ip',15),c.verifyEmail);
+router.post('/resend-verification',limiter('resend-ip',5),accountLimiter('resend-account',4),c.resendVerification);
+router.post('/forgot-password',limiter('forgot-ip',5),accountLimiter('forgot-account',4),c.forgotPassword);
+router.post('/reset-password',limiter('reset-ip',10),c.resetPassword);
+module.exports=router;

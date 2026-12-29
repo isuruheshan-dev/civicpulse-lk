@@ -10,9 +10,10 @@ const {
 } = require("../controllers/moderationController");
 
 router.use(authenticateToken);
+const {issuePage}=require("../controllers/issuePageController");
 
 router.get("/", (req, res) =>
-  req.user.role === "admin" ? getAllIssues(req, res) : getVisibleIssues(req, res)
+  req.query.view === "page" ? issuePage(req,res) : req.user.role === "admin" ? getAllIssues(req, res) : getVisibleIssues(req, res)
 );
 router.get("/:id/history", requireVisibleForNonAdmin, getIssueHistory);
 router.get("/:id", requireVisibleForNonAdmin, getIssueById);

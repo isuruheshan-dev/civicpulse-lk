@@ -6,11 +6,12 @@ import {Distribution,Completion} from '../components/ManagementCharts';
 import {filterQueue,distribution,managementRequest} from '../lib/managementView';
 import {categoryOf,statusOf,coordinates} from '../lib/citizenStats';
 import {formatDate,statusLabel,priorityLabel} from '../lib/issueView';
+const EMPTY_ROWS=Object.freeze([]);
 export default function OfficerDashboard(){
  const [issues,setIssues]=useState(null),[error,setError]=useState(''),[reload,setReload]=useState(0),[loading,setLoading]=useState(true);
  const [search,setSearch]=useState(''),[status,setStatus]=useState(''),[priority,setPriority]=useState(''),[sort,setSort]=useState('priority');
  useEffect(()=>{const controller=new AbortController();async function load(){setLoading(true);setError('');try{const data=await managementRequest('officer/issues',{signal:controller.signal});if(!Array.isArray(data))throw new Error('Unexpected report response.');if(!controller.signal.aborted)setIssues(data);}catch(e){if(!controller.signal.aborted)setError(e.message);}finally{if(!controller.signal.aborted)setLoading(false);}}load();return()=>controller.abort();},[reload]);
- const rows=issues||[], filtered=useMemo(()=>filterQueue(rows,{search,status,priority,sort}),[rows,search,status,priority,sort]);const counts=Object.fromEntries(['assigned','in_progress','resolved'].map(s=>[s,rows.filter(i=>statusOf(i)===s).length]));const categories=useMemo(()=>distribution(rows),[rows]);const urgent=rows.filter(i=>i.priority==='high'&&statusOf(i)!=='resolved').length;
+ const rows=issues||EMPTY_ROWS, filtered=useMemo(()=>filterQueue(rows,{search,status,priority,sort}),[rows,search,status,priority,sort]);const counts=Object.fromEntries(['assigned','in_progress','resolved'].map(s=>[s,rows.filter(i=>statusOf(i)===s).length]));const categories=useMemo(()=>distribution(rows),[rows]);const urgent=rows.filter(i=>i.priority==='high'&&statusOf(i)!=='resolved').length;
  const refresh=()=>setReload(x=>x+1);
  return <ManagementLayout role="officer" title={<>Field Operations & <em>Resolution.</em></>} subtitle="Manage your assigned community reports and keep each citizen informed through the resolution process." onRefresh={refresh} loading={loading}>
  {error&&<Notice error>{error} <button className="mg-inline" onClick={refresh}>Retry</button></Notice>}{loading&&!issues?<Empty title="Loading assigned reports…"/>:issues&&<>
