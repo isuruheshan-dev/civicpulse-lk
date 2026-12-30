@@ -7,7 +7,8 @@ CivicPulse LK is a deployed independent portfolio demonstration. All operational
 | Check | Result and evidence |
 | --- | --- |
 | Frontend | Vercel production deployment reported READY; actual public landing and sign-in pages rendered. Refreshing the protected dashboard as a signed-out user redirected to sign-in. |
-| Backend | Railway deployment of Phase 15 commit `963adcb` had reported SUCCESS; later status was SLEEPING (idle setting enabled), not evidence of an application failure. Existing service only; no public TCP proxy. |
+| Backend | Railway deployment of Phase 15 commit `963adcb` had reported SUCCESS; later status was SLEEPING (idle setting enabled), not evidence of an application failure. Existing service only; no public TCP proxy. On the final live check, the first /health request returned 502 during wake-up; Railway then reported SUCCESS and a second request returned `{"status":"ok"}`. No restart or config change was required. Cold-start delays remain a limitation. |
+| Anonymous admin access | Direct request to `/api/admin/test` denied access because a Bearer token was missing. Full cross-role live authorization checks remain separate. |
 | GitHub | Phase 15 PR #1 was reviewed, all nine changed local files matched their GitHub blob IDs, and the PR merged to main (merge commit `5359c75`). |
 | Test rerun | 187 selected Node tests passed, covering phases 7–12, deployment/email/health tests and six opt-in IP adapter tests. Frontend ESLint and Vite production build passed. |
 | Missing dependencies | A full backend install was unavailable in this offline workspace; native image/security and isolated database suites were not rerun. No production database was used for destructive or write tests. |
