@@ -62,21 +62,24 @@ Do not share real receipts; the example is synthetic. This is a test scenario, n
 
 ## 3. Screenshots for the repository
 
+Actual hosted screenshots: [landing page](screenshots/01-home.jpg) and [sign-in](screenshots/02-login.jpg). They contain no account or payment information. The remaining signed-in views should be captured as sanitized screenshots in a controlled demo session; the QA record is summarized in [hosted release verification](hosted-release-verification.md).
+
 Capture the current main-branch application with fresh demo data. Use clean desktop screenshots, consistent browser size and no developer tools or personal data.
 
 Suggested filenames under `docs/screenshots/`:
 
 | Name | Show |
 | --- | --- |
-| `01-home.png` | Landing page and project branding |
-| `02-citizen-dashboard.png` | Citizen issue summary and working map |
-| `03-report-issue.png` | Report inputs, location and evidence |
-| `04-admin-dashboard.png` | Issue queue and officer allocation |
-| `05-officer-work-order.png` | Versioned site inspection and budget |
-| `06-finance-dashboard.png` | Review desk and funding utilization |
-| `07-workforce.png` | Team and reviewed attendance |
-| `08-completion.png` | Before/after evidence and feedback |
-| `09-performance.png` | Verified repairs and scorecard |
+| `01-home.jpg` | Landing page and project branding (captured) |
+| `02-login.jpg` | Sign-in page (captured) |
+| `03-citizen-dashboard.png` | Citizen issue summary and working map |
+| `04-report-issue.png` | Report inputs, location and evidence |
+| `05-admin-dashboard.png` | Issue queue and officer allocation |
+| `06-officer-work-order.png` | Versioned site inspection and budget |
+| `07-finance-dashboard.png` | Review desk and funding utilization |
+| `08-workforce.png` | Team and reviewed attendance |
+| `09-completion.png` | Before/after evidence and feedback |
+| `10-performance.png` | Verified repairs and scorecard |
 
 Only link screenshots in README after the files actually exist. An individual screenshot can reveal sensitive information; crop or redact private account emails, finance document links, browser history and personal details before committing. Synthetic photos and clearly marked mock receipts are suitable.
 

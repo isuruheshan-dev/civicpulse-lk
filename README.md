@@ -8,9 +8,15 @@ CivicPulse LK is an independent full-stack portfolio project for managing the li
 ![Node.js](https://img.shields.io/badge/Node.js-22_LTS-339933?style=flat-square)
 ![Express](https://img.shields.io/badge/Express-5-333333?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square)
-![Status](https://img.shields.io/badge/Status-Local_demo_validated-19764a?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Hosted_portfolio_demo-19764a?style=flat-square)
 
-> **Portfolio demonstration, not an official government service.** All funding, expenditure and salary payments are simulated. Do not enter real citizen, supplier or worker records. Cloud deployment and production assurance remain separate release steps.
+**[Open live demo](https://civicpulse-lk.vercel.app/)** · [Architecture](docs/architecture.md) · [Demo and test results](docs/demo-guide.md) · [Release notes](docs/hosted-release-verification.md)
+
+> **Portfolio demonstration, not an official government service.** All funding, expenditure and salary payments are simulated. Do not enter real citizen, supplier or worker records. A hosted portfolio demo is available; this is not a production security certification.
+
+![CivicPulse LK live landing page](docs/screenshots/01-home.jpg)
+
+*Actual public landing page captured from the hosted demo on 30 December 2026. The dashboard graphic is an illustrative preview, not live statistics.* See the [sign-in screen](docs/screenshots/02-login.jpg).
 
 ## The problem
 
@@ -75,18 +81,19 @@ The system preserves previous inspection revisions, rejected budget submissions,
 | Media | Cloudinary, Multer, Sharp |
 | Email | Nodemailer (local SMTP), optional Brevo REST API (cloud) |
 | Quality | Node test runner, database integration tests, ESLint, Vite production build |
+| Hosting | Vercel (frontend), Railway (API), Neon (PostgreSQL), Cloudinary (media), Brevo (email), Stadia Maps (tiles) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U["Four role-based portals"] --> F["React SPA"]
-    F -->|"JSON / multipart, Bearer JWT"| A["Express REST API"]
+    U["Four role-based portals"] --> F["React SPA · Vercel"]
+    F -->|"JSON / multipart, Bearer JWT"| A["Express REST API · Railway"]
     A --> M["Auth, validation and rate limiting"]
     M --> C["Controllers and workflow rules"]
-    C --> D[("PostgreSQL")]
+    C --> D[("Neon PostgreSQL")]
     C --> S["Cloudinary"]
-    C --> E["SMTP email"]
+    C --> E["Brevo HTTPS / local SMTP"]
     F --> T["Stadia Maps tiles"]
     F -->|"Public photos / short-lived authorized links"| S
 ```
@@ -185,7 +192,9 @@ npm run lint
 npm run build
 ```
 
-The Phase 13 engineering verification records 181 passing Node tests, 37 HTTP/concurrency integration assertions against isolated PostgreSQL, 16 browser route/page smoke checks, clean frontend build/lint and a point-in-time dependency audit. External map tiles were excluded from that earlier smoke run; the subsequently corrected map integration and the full role-to-role repair scenario were tested manually by the project owner on localhost.
+The release verification on 30 December 2026 passed 187 selected Node tests (including the deployment and opt-in ingress IP adapter tests) and frontend lint/build. The earlier Phase 13 report records 181 Node tests, 37 HTTP/concurrency integration assertions against isolated PostgreSQL, and 16 browser route/page smoke checks. The full isolated PostgreSQL and image suites were not rerun at this release checkpoint. See [hosted release verification](docs/hosted-release-verification.md) for the exact scope and outstanding checks.
+
+The project owner manually completed a synthetic issue across all four roles on the hosted site: initial approval/rejection, team attendance, expense verification, supplementary funding, completion reopening and final closure. The simulated LKR 55,000 authorization reconciled to LKR 50,000 paid and LKR 5,000 released. The December scorecard preview calculated 86.50%, but end-of-month evaluation and payroll finalization remain intentionally gated.
 
 These results are not a guarantee of production security. The documented database integration suite must run against a separate disposable database, **not** a working application database. See [Phase 13 verification](docs/phase13-verification.md) and [installation/test instructions](PHASE13_INSTALL.md).
 
@@ -218,7 +227,7 @@ civicpulse-lk/
 
 ## Project status and next steps
 
-The Phase 13 development milestone is complete and the local end-to-end workflow has been exercised. Cloud deployment configuration is provided; fresh-host smoke testing, controlled demo accounts, sanitized screenshots and operational monitoring remain separate release steps. See the [deployment checklist](docs/deployment-checklist.md).
+The hosted demo uses a Railway API, Vercel frontend, Neon database and verified media/mail/map integrations. The primary repair workflow and scorecard preview have been exercised. Final payroll approval, payment and payslip testing are pending the end of December 2026 in Sri Lanka. The opt-in Railway-edge IP adapter is committed for review; do not enable it without the documented ingress and spoof-header checks. See the [deployment checklist](docs/deployment-checklist.md) and [release verification](docs/hosted-release-verification.md).
 
 The current application is designed for a synthetic portfolio demonstration. Real government use would need additional privacy, security, accessibility, procurement and payroll review.
 

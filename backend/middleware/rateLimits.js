@@ -1,4 +1,6 @@
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { getIpSource, railwayEdgeKey } = require('./clientIp');
+const ipSource = getIpSource();
 const crypto = require('node:crypto');
 const pool = require('../db');
 const { normalizeEmail, validEmail } = require('../services/authSecurity');
@@ -24,7 +26,10 @@ const common = { windowMs: 15*60*1000, standardHeaders:'draft-7', legacyHeaders:
   message:{message:'Too many attempts. Try again later.'} };
 function limiter(prefix,limit,options={}) {
   const shared=process.env.NODE_ENV==='production'||process.env.RATE_LIMIT_STORE==='postgres';
-  return rateLimit({...common,limit,...options,...(shared?{store:new PgRateStore(prefix)}:{})});
+  // Keep explicit account-key generators intact; only replace the implicit IP key.
+  const ipOptions = ipSource === 'railway-edge' && !options.keyGenerator
+    ? { keyGenerator: req => railwayEdgeKey(req, ipKeyGenerator) } : {};
+  return rateLimit({...common,limit,...ipOptions,...options,...(shared?{store:new PgRateStore(prefix)}:{})});
 }
 function accountLimiter(prefix,limit) {
   return limiter(prefix,limit,{

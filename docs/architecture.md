@@ -11,7 +11,7 @@ flowchart LR
     FO["Field officer"]
     FI["Finance officer"]
     subgraph Browser["Browser"]
-        UI["React / Vite SPA"]
+        UI["React / Vite SPA · Vercel"]
         ROUTE["React Router + protected routes"]
         CLIENT["API and session helpers"]
         MAP["Leaflet map"]
@@ -23,7 +23,7 @@ flowchart LR
     AD --> UI
     FO --> UI
     FI --> UI
-    subgraph API["Node.js / Express"]
+    subgraph API["Node.js / Express · Railway"]
         HTTP["REST route groups"]
         SECURITY["Helmet, CORS, auth, RBAC, rate limits"]
         CTRL["Controllers"]
@@ -34,10 +34,10 @@ flowchart LR
         CTRL --> UPLOAD
     end
     CLIENT -->|"Bearer JWT; JSON or multipart"| HTTP
-    CTRL -->|"Parameterized SQL / transactions"| PG[("PostgreSQL")]
+    CTRL -->|"Parameterized SQL / transactions"| PG[("Neon PostgreSQL")]
     SECURITY -->|"Current account role, session version; production rate counters"| PG
     UPLOAD -->|"Validated images"| STORAGE["Cloudinary"]
-    CTRL -->|"Verification / reset / completion messages"| EMAIL["SMTP via Nodemailer"]
+    CTRL -->|"Verification / reset / completion messages"| EMAIL["Brevo HTTPS / local SMTP"]
     MAP -->|"Raster tiles"| TILES["Stadia Maps"]
     UI -->|"Incident photos or authorized short-lived financial links"| STORAGE
 ```
@@ -127,11 +127,11 @@ Money is represented as integer LKR cents. SQL uniqueness, checks, transaction l
 
 - **Cloudinary:** normal issue/inspection/completion images are shareable in the portal; their provider URLs are public. New financial evidence uses authenticated delivery, authorized by the API, with short-lived signed URLs. Legacy public financial evidence is hidden by default and has a separate migration workflow.
 - **Sharp/Multer:** allow supported JPEG, PNG and WebP; enforce size/pixel limits; decode and re-encode images, stripping metadata.
-- **SMTP:** email verification, password recovery and completion feedback notifications. Delivery failures do not constitute authorization or successful verification.
+- **Brevo / SMTP:** email verification, password recovery and completion feedback notifications. Delivery failures do not constitute authorization or successful verification.
 - **Maps:** Leaflet retrieves Stadia Maps raster tiles from the browser. The map-specific referrer policy sends only the origin, and anonymous CORS is used. Production must configure the selected provider's domain authentication and maintain attribution.
 
 ## 7. Deployment boundary and limitations
 
-Phase 13 documents successful isolated integration checks and local UI testing. A real deployment must separately validate exact-origin CORS, HTTPS, database certificate trust, reverse-proxy trust, hosted SPA routes, SMTP, map-domain configuration, backup/restore and monitoring. The current JWT storage is localStorage; a hardened real government deployment would warrant reviewed session architecture, MFA and independent assurance.
+Phase 13 documents successful isolated integration checks and local UI testing. The hosted portfolio demo uses Vercel, Railway and Neon; Brevo handles transactional email in the cloud while local SMTP remains supported. Hosted testing covers the main workflow; reverse-proxy configuration, backup/restore and independent assurance still need verification. See [hosted release verification](hosted-release-verification.md). The current JWT storage is localStorage; a hardened real government deployment would warrant reviewed session architecture, MFA and independent assurance.
 
 See [deployment checklist](deployment-checklist.md), [database design](database-design.md) and [Phase 13 verification](phase13-verification.md).
