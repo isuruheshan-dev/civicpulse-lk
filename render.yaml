@@ -1,0 +1,56 @@
+# Optional Render Blueprint. Use only to create the first API service; Neon is already initialized.
+services:
+  - type: web
+    runtime: node
+    name: civicpulse-lk-api
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: NODE_ENV
+        value: production
+      - key: DEPLOYMENT_PENDING
+        value: "true"
+      - key: DB_SSL
+        value: "true"
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        sync: false
+      - key: RATE_LIMIT_STORE
+        value: postgres
+      - key: ALLOW_LEGACY_PUBLIC_EVIDENCE
+        value: "false"
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_FROM_EMAIL
+        sync: false
+      - key: BREVO_FROM_NAME
+        value: CivicPulse LK

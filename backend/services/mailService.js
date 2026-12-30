@@ -1,5 +1,3 @@
-const nodemailer = require('nodemailer');
-
 function config() {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
   if (![SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM].every(Boolean)) {
@@ -21,7 +19,40 @@ function linkFor(path, token) {
   return url.toString();
 }
 
+// Fixed HTTPS endpoint: never allow an environment value to redirect credentials elsewhere.
+async function sendBrevoMail(to, subject, body) {
+  const { BREVO_API_KEY, BREVO_FROM_EMAIL, BREVO_FROM_NAME } = process.env;
+  if (!BREVO_API_KEY || !BREVO_FROM_EMAIL) {
+    throw new Error('Brevo email configuration is missing');
+  }
+  let response;
+  try {
+    response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { email: BREVO_FROM_EMAIL, name: BREVO_FROM_NAME || 'CivicPulse LK' },
+        to: [{ email: to }],
+        subject,
+        textContent: body,
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (_) {
+    // Network errors may contain sensitive request details. Do not propagate them.
+    throw new Error('Email API connection failed');
+  }
+  if (response.body) await response.body.cancel().catch(() => {});
+  // Never log provider response bodies, recipient details, API keys or action tokens.
+  if (!response.ok) throw new Error('Email API returned HTTP ' + response.status);
+}
+
 async function sendMail(to, subject, body) {
+  const provider = (process.env.EMAIL_PROVIDER || 'smtp').trim().toLowerCase();
+  if (provider === 'brevo') return sendBrevoMail(to, subject, body);
+  if (provider !== 'smtp') throw new Error('Unsupported EMAIL_PROVIDER');
+  const nodemailer = require('nodemailer');
   const transporter = nodemailer.createTransport({...config(), connectionTimeout:10000, greetingTimeout:10000, socketTimeout:15000});
   await transporter.sendMail({
     from: process.env.SMTP_FROM, to, subject,

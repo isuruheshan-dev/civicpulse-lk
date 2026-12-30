@@ -10,7 +10,7 @@ CivicPulse LK is an independent full-stack portfolio project for managing the li
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Local_demo_validated-19764a?style=flat-square)
 
-> **Portfolio demonstration, not an official government service.** All funding, expenditure and salary payments are simulated. Do not enter real citizen, supplier or worker records. Cloud deployment and production assurance are pending.
+> **Portfolio demonstration, not an official government service.** All funding, expenditure and salary payments are simulated. Do not enter real citizen, supplier or worker records. Cloud deployment and production assurance remain separate release steps.
 
 ## The problem
 
@@ -73,7 +73,7 @@ The system preserves previous inspection revisions, rejected budget submissions,
 | Database | PostgreSQL, SQL migrations, constraints, indexes, views, transactions |
 | Identity | JSON Web Tokens, bcryptjs, email action tokens |
 | Media | Cloudinary, Multer, Sharp |
-| Email | Nodemailer, SMTP |
+| Email | Nodemailer (local SMTP), optional Brevo REST API (cloud) |
 | Quality | Node test runner, database integration tests, ESLint, Vite production build |
 
 ## Architecture
@@ -100,7 +100,7 @@ See the [full architecture](docs/architecture.md) and [database design and ER di
 - Node.js 22.13+ in the Node 22 line, or a compatible Node 24+ release; see the backend package engine requirements.
 - PostgreSQL (the Phase 13 verification used PostgreSQL 18).
 - Cloudinary credentials for image upload and evidence delivery.
-- An SMTP account for verification, password reset and completion notifications.
+- An SMTP account or configured Brevo transactional email provider for verification, password reset and completion notifications.
 - Git and a terminal. The commands below use Windows PowerShell.
 
 Clone the repository from its GitHub **Code** menu and open the cloned project directory.
@@ -218,7 +218,7 @@ civicpulse-lk/
 
 ## Project status and next steps
 
-The Phase 13 development milestone is complete and the local end-to-end workflow has been exercised. Public deployment, fresh-host smoke testing, controlled demo accounts, sanitized screenshots and operational monitoring remain separate release steps. See the [deployment checklist](docs/deployment-checklist.md).
+The Phase 13 development milestone is complete and the local end-to-end workflow has been exercised. Cloud deployment configuration is provided; fresh-host smoke testing, controlled demo accounts, sanitized screenshots and operational monitoring remain separate release steps. See the [deployment checklist](docs/deployment-checklist.md).
 
 The current application is designed for a synthetic portfolio demonstration. Real government use would need additional privacy, security, accessibility, procurement and payroll review.
 

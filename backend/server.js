@@ -4,8 +4,11 @@ const cors=require('cors');
 const helmet=require('helmet');
 const pool=require('./db');
 const {limiter}=require('./middleware/rateLimits');
+const {createHealthCheck}=require('./services/healthCheck');
+const checkHealth=createHealthCheck(pool);
 const {loginLimiter, loginAccountLimiter, registerLimiter, registerAccountLimiter}=require('./middleware/authEntryLimiters');
 const production=process.env.NODE_ENV==='production';
+const deploymentPending=production&&process.env.DEPLOYMENT_PENDING==='true';
 const app=express();
 const allowedOrigins=(process.env.ALLOWED_ORIGINS||'http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173').split(',').map(s=>s.trim()).filter(Boolean);
 if(production){
@@ -24,8 +27,12 @@ app.use((req,res,next)=>{
   next();
 });
 app.use(cors({origin:(origin,cb)=>cb(null,!origin||allowedOrigins.includes(origin))}));
+app.use('/api',(req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  if(deploymentPending)return res.status(503).json({message:'CivicPulse LK deployment is being configured'});
+  next();
+});
 app.use(express.json({limit:'100kb'}));
-app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
 app.use('/api',limiter('api-ip',600));
 app.use('/api/auth/login',loginLimiter,loginAccountLimiter);
 app.use('/api/auth/register',registerLimiter,registerAccountLimiter);
@@ -35,8 +42,9 @@ for(const [path,route] of Object.entries({
   completions:'completionRoutes',performance:'performanceRoutes',moderation:'moderationRoutes',appeals:'appealsRoutes'
 })) app.use('/api/'+path,require('./routes/'+route));
 app.use('/api/auth',require('./routes/authExtrasRoutes'));
-app.get('/',(req,res)=>res.json({message:'CivicPulse LK API is running'}));
-app.get('/health',limiter('health-ip',120),async(req,res)=>{try{await pool.query('SELECT 1');res.json({status:'ok'});}catch{res.status(503).json({status:'unavailable'});}});
+app.get('/',(req,res)=>res.json({message:deploymentPending?'CivicPulse LK API is preparing for launch':'CivicPulse LK API is running'}));
+// Platform health probes share an ingress address and must not exhaust a per-IP HTTP quota.
+app.get('/health',async(req,res)=>{res.set('Cache-Control','no-store');const ok=await checkHealth();res.status(ok?200:503).json({status:ok?'ok':'unavailable'});});
 if(!production)app.get('/db-test',async(req,res)=>{try{const result=await pool.query('SELECT NOW()');res.json({message:'Database connected successfully',databaseTime:result.rows[0].now});}catch{res.status(503).json({message:'Database connection failed'});}});
 app.use((req,res)=>res.status(404).json({message:'Endpoint not found'}));
 app.use((err,req,res,next)=>{
